@@ -1,4 +1,4 @@
-const CACHE_NAME = 'geotag-studio-shell-v1';
+const CACHE_NAME = 'geotag-studio-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,7 +7,9 @@ const APP_SHELL = [
   './pwa.js',
   './google-maps-config.js',
   './manifest.webmanifest',
-  './icons/app-icon.svg'
+  './app-icon.svg',
+  './app-icon-192.png',
+  './app-icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
