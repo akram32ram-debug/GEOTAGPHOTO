@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f8f5" />
+    <meta name="description" content="Add a real location, satellite map, timestamp and GPS metadata to your photos. Private and browser based." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/app-icon.svg" type="image/svg+xml" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="GeoTag Studio" />
+    <title>GeoTag Studio — Give your photos a place</title>
+    <link rel="preconnect" href="https://unpkg.com" />
+    <link rel="preconnect" href="https://photon.komoot.io" />
+    <link rel="preconnect" href="https://maps.googleapis.com" />
+    <link rel="preconnect" href="https://maps.gstatic.com" />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/piexifjs@1.0.6/piexif.js"></script>
+
+    <script defer src="google-maps-config.js"></script>
+    <script defer src="pwa.js"></script>
+    <script defer src="app.js?v=20261107-places15"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="GeoTag Studio home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 28s10-9.3 10-17a10 10 0 1 0-20 0c0 7.7 10 17 10 17Z"/><circle cx="16" cy="11" r="3.2"/></svg></span>
+        <span>geo<span class="brand-accent">tag</span><small>STUDIO</small></span>
+      </a>
+      <nav class="topnav" aria-label="Main navigation">
+        <a href="#editor">Photo editor</a><a href="#how-it-works">How it works</a><a href="#faq">FAQ</a>
+      </nav>
+      <div class="privacy-pill"><span class="privacy-dot"></span> Private by design</div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> YOUR PHOTO, RIGHT WHERE IT HAPPENED</div>
+          <h1>Every photo has<br />a <span>place.</span></h1>
+          <p>Add real GPS coordinates, a satellite map, address and timestamp to any photo. Make every detail yours.</p>
+          <a href="#editor" class="hero-link">Start with a photo <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-sun"></div><div class="hero-photo"><div class="land land-one"></div><div class="land land-two"></div><div class="land land-three"></div><div class="photo-scan"></div><div class="hero-pin"><span></span></div><div class="art-coordinates">23° 10' 10.5" N<br />79° 56' 13.5" E</div></div>
+          <div class="hero-float-card"><span class="float-pin">⌖</span><span><b>Location added</b><small>Ready to remember</small></span><span class="float-check">✓</span></div>
+          <div class="art-label">FIELD NOTES · 01</div>
+        </div>
+      </section>
+
+      <section class="editor-section" id="editor">
+        <div class="section-heading"><div><div class="eyebrow">THE EDITOR</div><h2>Make it <span>official.</span></h2></div><div class="step-count"><span>01</span> ADD A PHOTO <i></i><span>02</span> PICK A PLACE <i></i><span>03</span> DOWNLOAD</div></div>
+
+        <div class="editor-grid">
+          <div class="editor-column">
+            <section class="panel upload-panel" aria-labelledby="upload-title">
+              <div class="panel-heading"><div class="heading-icon upload-icon">↥</div><div><h3 id="upload-title">Start with a photo</h3><p>Your image stays on this device.</p></div><span id="imageStatus" class="status-tag">WAITING</span></div>
+              <label class="dropzone" id="dropzone" for="imageInput">
+                <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                <span class="upload-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+                <span class="drop-copy"><b>Drop your photo here</b><span>or <em>browse files</em> · JPG, PNG, WEBP</span></span>
+                <span class="drop-action">Choose photo <span aria-hidden="true">↗</span></span>
+              </label>
+              <button id="liveCameraButton" class="live-camera-button" type="button"><span aria-hidden="true">◉</span> Live camera</button>
+              <div id="fileSummary" class="file-summary" hidden><div class="file-thumb" id="fileThumb"></div><div class="file-text"><b id="fileName">photo.jpg</b><span id="fileDetails">0 MB · original image</span></div><button id="removeImage" class="icon-button" type="button" aria-label="Remove selected image">×</button></div>
+              <div class="privacy-note"><span aria-hidden="true">◈</span> Photos are processed in your browser. Nothing is uploaded.</div>
+            </section>
+
+            <section class="panel location-panel" aria-labelledby="location-title">
+              <div class="panel-heading"><div class="heading-icon location-icon">⌖</div><div><h3 id="location-title">Choose a real location</h3><p>Search a place or drop a pin on the satellite map.</p></div></div>
+              <div class="search-row"><label class="searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.3 4.3"/></svg><input id="locationSearch" type="search" placeholder="Search village, street or place + district…" autocomplete="off" /><button id="clearSearch" class="clear-search" type="button" aria-label="Clear search" hidden>×</button></label><button id="searchButton" class="button button-dark search-button" type="button">Search <span aria-hidden="true">↗</span></button></div>
+              <div class="search-meta"><span id="searchStatus">Search villages, streets, landmarks or addresses</span><button id="currentLocation" class="text-button" type="button"><span aria-hidden="true">◎</span> Use my location</button></div>
+              <div id="searchResults" class="search-results" role="listbox" aria-label="Location search results" hidden></div>
+              <div class="map-wrap"><div id="locationMap" aria-label="Google Maps imagery with place labels. Click to place a pin."></div><div id="mapStyleControls" class="map-style-controls" role="group" aria-label="Map style"><button class="map-style-button" type="button" data-map-type="roadmap" aria-pressed="false">Normal</button><button class="map-style-button" type="button" data-map-type="satellite" aria-pressed="false">Satellite</button><button class="map-style-button" type="button" data-map-type="terrain" aria-pressed="false">Terrain</button><button class="map-style-button is-active" type="button" data-map-type="hybrid" aria-pressed="true">Hybrid</button></div><div class="map-badge"><span class="satellite-dot"></span><span id="mapStyleBadge">GOOGLE HYBRID</span></div><div class="map-hint" id="mapHint">Click anywhere to drop a pin</div><button id="mapLocate" class="map-locate" type="button" title="Use my current location" aria-label="Use my current location">◎</button></div>
+              <p class="map-attribution">Google Maps hybrid imagery and labels · Location search and address lookup by <a href="https://github.com/komoot/photon" target="_blank" rel="noreferrer">Photon</a> using OpenStreetMap data</p>
+
+              <div class="field-grid">
+                <label class="field field-wide"><span>SHORT ADDRESS</span><input id="shortAddress" type="text" placeholder="e.g. Central Park" /></label>
+                <label class="field field-wide"><span>FULL ADDRESS</span><input id="fullAddress" type="text" placeholder="Street, city, region, country" /></label>
+                <label class="field"><span>LATITUDE</span><input id="latitude" type="number" inputmode="decimal" step="any" placeholder="e.g. 40.7128" /></label>
+                <label class="field"><span>LONGITUDE</span><input id="longitude" type="number" inputmode="decimal" step="any" placeholder="e.g. −74.0060" /></label>
+              </div>
+              <div id="locationWarning" class="inline-warning" role="status" hidden></div>
+            </section>
+
+            <section class="panel options-panel" aria-labelledby="options-title">
+              <div class="panel-heading"><div class="heading-icon options-icon">✳</div><div><h3 id="options-title">Make it yours</h3><p>Choose what appears on your photo.</p></div></div>
+              <label class="field date-field"><span>DATE &amp; TIME</span><input id="captureTime" type="datetime-local" /></label>
+              <div class="range-row"><label for="textSize"><span class="range-title">OVERLAY SIZE</span><span class="range-value" id="sizeValue">1.0×</span></label><input id="textSize" type="range" min="0.55" max="1.5" step="0.05" value="1" /><div class="range-scale"><span>COMPACT</span><span>COMFORTABLE</span></div></div>
+              <div class="toggle-list">
+                <label class="toggle-row"><span class="toggle-copy"><b>Location card on photo</b><small>Show place, coordinates and time</small></span><input id="showCard" type="checkbox" checked /><span class="toggle-switch"></span></label>
+                <label class="toggle-row"><span class="toggle-copy"><b>Mini map</b><small>Photo map follows the selected style</small></span><input id="showMiniMap" type="checkbox" checked /><span class="toggle-switch"></span></label>
+                <label class="toggle-row"><span class="toggle-copy"><b>Write GPS into photo metadata</b><small>Embed location in EXIF for photo apps</small></span><input id="writeExif" type="checkbox" checked /><span class="toggle-switch"></span></label>
+              </div>
+              <button id="applyButton" class="button button-orange apply-button" type="button"><span>✳</span> Add location to image <span class="button-arrow">↗</span></button>
+              <p class="apply-hint" id="applyHint">Choose a photo and a place to create your geotagged image.</p>
+            </section>
+          </div>
+
+          <aside class="preview-column">
+            <section class="panel preview-panel" aria-labelledby="preview-title">
+              <div class="panel-heading preview-heading"><div><div class="eyebrow">YOUR FINISHED PHOTO</div><h3 id="preview-title">Live preview</h3></div><span class="preview-live"><span></span> LIVE</span></div>
+              <div class="preview-stage" id="previewStage">
+                <div id="emptyPreview" class="empty-preview"><div class="empty-orbit orbit-one"></div><div class="empty-orbit orbit-two"></div><div class="empty-camera"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 16a3 3 0 0 1 3-3h6l3-4h10l3 4h6a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3Z"/><circle cx="24" cy="25" r="7"/></svg></div><b>Your photo will appear here</b><span>Upload an image to begin editing</span></div>
+                <canvas id="previewCanvas" hidden aria-label="Geotagged photo preview"></canvas>
+                <div id="previewWatermark" class="preview-watermark" hidden>GEOTAG STUDIO <span>·</span> GPS PHOTO</div>
+              </div>
+              <div class="preview-footer"><div class="preview-file"><span class="tiny-file-icon">▧</span><span><b id="previewFileName">No photo selected</b><small id="previewDimensions">Your updated photo preview</small></span></div><button id="downloadButton" class="button button-download" type="button" disabled><span>↓</span> Download photo</button></div>
+              <div class="privacy-strip"><span>◈</span> Your photo never leaves your device <i></i> <span id="exifStatus">EXIF GPS ready when a location is set</span></div>
+            </section>
+
+            <section class="trust-card"><div class="trust-icon">⌖</div><div><b>Place it precisely.</b><p>Search a real address, use your GPS or enter coordinates yourself. Drag the pin for the exact spot.</p></div><div class="trust-stamp">01<br /><small>GPS</small></div></section>
+            <section class="mini-steps" id="how-it-works"><div class="eyebrow">THREE STEPS. THAT'S IT.</div><div class="mini-step"><span>01</span><div><b>Choose a photo</b><small>JPG, PNG or WEBP</small></div></div><div class="mini-step"><span>02</span><div><b>Find the place</b><small>Search or drop a pin</small></div></div><div class="mini-step"><span>03</span><div><b>Save it forever</b><small>Download your updated image</small></div></div></section>
+          </aside>
+        </div>
+      </section>
+
+      <section class="about-section">
+        <div class="about-intro"><div class="eyebrow">A LITTLE MORE CONTEXT</div><h2>Keep the place<br />with the <span>picture.</span></h2><p>Geotagging adds the where and when to your photograph. Choose to print those details on the photo, embed GPS into its EXIF metadata, or both.</p></div>
+        <div class="feature-grid"><article class="feature-item"><span class="feature-index">01 / FIND</span><div class="feature-symbol">⌕</div><h3>Search real places</h3><p>Find cities, landmarks and street addresses with live worldwide place search, then fine-tune the pin on the satellite view.</p></article><article class="feature-item"><span class="feature-index">02 / PERSONALIZE</span><div class="feature-symbol">⊹</div><h3>Make it yours</h3><p>Adjust the date, time and card size. Keep the image clean or add your location details and a satellite map snapshot.</p></article><article class="feature-item"><span class="feature-index">03 / KEEP</span><div class="feature-symbol">⌑</div><h3>Save a true geotag</h3><p>Download a JPEG with GPS coordinates embedded in EXIF metadata, ready for photo libraries and digital albums.</p></article></div>
+      </section>
+
+      <section class="faq-section" id="faq"><div class="eyebrow">GOOD TO KNOW</div><h2>Frequently asked <span>questions.</span></h2><div class="faq-grid"><details><summary>Does this add a real location to my photo?<span>+</span></summary><p>Yes. Pick a result from the place search or set a pin, and the exact latitude and longitude can be embedded in the downloaded JPEG's EXIF GPS fields.</p></details><details><summary>Is my photo uploaded anywhere?<span>+</span></summary><p>No. Image processing happens in your browser. Place search sends the search phrase and pin reverse-geocoding coordinates to Photon. Google Maps loads map imagery and labels for the visible map area. The photo itself stays on your device.</p></details><details><summary>Can I edit an existing photo's location?<span>+</span></summary><p>Yes. Upload the image, choose a new location, and download a new JPEG with updated GPS metadata and the optional on-image location card.</p></details><details><summary>Can I use the map without a street map?<span>+</span></summary><p>Yes. The location picker uses Google Hybrid satellite imagery with place and road labels, and the photo-card mini-map uses Esri imagery following the selected map style.</p></details></div></section>
+    </main>
+
+    <footer class="footer"><a class="brand footer-brand" href="#top"><span class="brand-mark"><svg viewBox="0 0 32 32"><path d="M16 28s10-9.3 10-17a10 10 0 1 0-20 0c0 7.7 10 17 10 17Z"/><circle cx="16" cy="11" r="3.2"/></svg></span><span>geo<span class="brand-accent">tag</span><small>STUDIO</small></span></a><p>Made for the memories that deserve a pin.</p><a href="#top">Back to top ↑</a></footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <dialog id="liveCameraDialog" class="live-camera-dialog" aria-labelledby="liveCameraTitle">
+      <div class="live-camera-head"><div><h2 id="liveCameraTitle">Live camera</h2><p>Camera preview stays on this device.</p></div><button id="closeCameraButton" class="icon-button" type="button" aria-label="Close camera">×</button></div>
+      <video id="liveCameraVideo" autoplay playsinline muted></video>
+      <div class="live-camera-actions"><button id="switchCameraButton" class="button button-light" type="button">Switch camera</button><button id="takePhotoButton" class="button button-dark" type="button">Take photo</button></div>
+    </dialog>
+  </body>
+</html>
