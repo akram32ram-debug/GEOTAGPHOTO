@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { file: null, image: null, dataUrl: null, objectUrl: null, location: null, marker: null, markerInfo: null, map: null, mapType: 'hybrid', googleReady: false, tileLayer: null, labelLayer: null, transportLayer: null, toastTimer: null, renderTimer: null, generation: 0, locationGeneration: 0, searchAnchor: null, nominatimTimer: null, cancelNominatimDebounce: null, nominatimController: null, lastNominatimAt: 0, downloadVariant: 0, cameraStream: null, cameraFacing: 'environment' };
+  const state = { file: null, image: null, dataUrl: null, objectUrl: null, location: null, marker: null, markerInfo: null, map: null, mapType: 'hybrid', googleReady: false, tileLayer: null, labelLayer: null, transportLayer: null, toastTimer: null, renderTimer: null, generation: 0, locationGeneration: 0, searchAnchor: null, nominatimTimer: null, cancelNominatimDebounce: null, nominatimController: null, lastNominatimAt: 0, downloadVariant: 0, cameraStream: null, cameraFacing: 'environment', cameraWatchId: null, cameraLocation: null, cameraResolvedPlace: null, cameraLastResolvedPoint: null, cameraLastResolvedAt: 0, cameraClockTimer: null, cameraLocationMessage: '' };
   const postalCodeCache = new Map();
   const nominatimAddressCache = new Map();
   const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
@@ -447,6 +447,9 @@
       video.srcObject = state.cameraStream;
       await video.play();
       if (!$('liveCameraDialog').open) $('liveCameraDialog').showModal();
+      startLiveLocationWatch();
+      updateCameraStamp();
+      state.cameraClockTimer = setInterval(updateCameraStamp, 1000);
     } catch (error) {
       stopLiveCamera();
       if ($('liveCameraDialog').open) $('liveCameraDialog').close();
@@ -456,8 +459,68 @@
   function stopLiveCamera() {
     if (state.cameraStream) state.cameraStream.getTracks().forEach((track) => track.stop());
     state.cameraStream = null;
+    if (state.cameraWatchId !== null && navigator.geolocation) navigator.geolocation.clearWatch(state.cameraWatchId);
+    state.cameraWatchId = null;
+    if (state.cameraClockTimer) clearInterval(state.cameraClockTimer);
+    state.cameraClockTimer = null;
     const video = $('liveCameraVideo');
     if (video) video.srcObject = null;
+  }
+  function updateCameraStamp() {
+    const live = state.cameraLocation;
+    const selected = currentPlace();
+    const point = live || selected;
+    const place = live
+      ? (state.cameraResolvedPlace?.short || 'Current GPS location')
+      : selected ? (fields.short.value.trim() || 'Selected location') : 'Waiting for GPS location';
+    const address = live
+      ? (state.cameraResolvedPlace?.full || 'GPS coordinates are updating live')
+      : selected ? (fields.full.value.trim() || 'Selected map location') : (state.cameraLocationMessage || 'Allow location access to show the live stamp.');
+    $('liveCameraTimestamp').textContent = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' });
+    $('liveCameraPlace').textContent = place;
+    $('liveCameraAddress').textContent = address;
+    $('liveCameraCoordinates').textContent = point
+      ? `LAT ${point.lat.toFixed(6)} · LON ${point.lon.toFixed(6)}`
+      : 'LAT — · LON —';
+  }
+  function startLiveLocationWatch() {
+    state.cameraLocation = null;
+    state.cameraResolvedPlace = null;
+    state.cameraLastResolvedPoint = null;
+    state.cameraLastResolvedAt = 0;
+    if (!navigator.geolocation) {
+      state.cameraLocationMessage = 'Location is unavailable in this browser.';
+      updateCameraStamp();
+      return;
+    }
+    state.cameraLocationMessage = 'Waiting for GPS location…';
+    updateCameraStamp();
+    state.cameraWatchId = navigator.geolocation.watchPosition((position) => {
+      const point = { lat: position.coords.latitude, lon: position.coords.longitude };
+      state.cameraLocation = point;
+      state.cameraLocationMessage = '';
+      updateCameraStamp();
+      const movedMeters = state.cameraLastResolvedPoint
+        ? distanceMeters(state.cameraLastResolvedPoint.lat, state.cameraLastResolvedPoint.lon, point.lat, point.lon)
+        : Infinity;
+      const timeSinceResolve = Date.now() - state.cameraLastResolvedAt;
+      if (movedMeters < 300 && timeSinceResolve < 90000) return;
+      state.cameraLastResolvedPoint = point;
+      state.cameraLastResolvedAt = Date.now();
+      const requestId = state.locationGeneration;
+      nominatimAddressLookup(point.lat, point.lon, requestId).then((result) => {
+        if (!state.cameraStream || requestId !== state.locationGeneration || !state.cameraLocation) return;
+        if (distanceMeters(state.cameraLocation.lat, state.cameraLocation.lon, point.lat, point.lon) > 1000) return;
+        state.cameraResolvedPlace = result?.place || null;
+        updateCameraStamp();
+      });
+    }, (error) => {
+      state.cameraLocation = null;
+      state.cameraLocationMessage = error.code === 1
+        ? 'Allow location access to show the live GPS stamp.'
+        : 'GPS is unavailable. Choose a location on the map.';
+      updateCameraStamp();
+    }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
   }
   function closeLiveCamera() {
     stopLiveCamera();
@@ -472,9 +535,14 @@
     canvas.toBlob((blob) => {
       if (!blob) { toast('Could not capture this photo. Try again.'); return; }
       const photo = new File([blob], `geotag-camera-${Date.now()}.jpg`, { type: 'image/jpeg', lastModified: Date.now() });
+      const captureTime = new Date();
+      const localCaptureTime = new Date(captureTime.getTime() - captureTime.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      fields.time.value = localCaptureTime;
+      const captureLocation = state.cameraLocation ? { ...state.cameraLocation } : null;
       closeLiveCamera();
+      if (captureLocation) { state.searchAnchor = null; selectCoordinates(captureLocation.lat, captureLocation.lon, true); }
       handleFile(photo);
-      if (!currentPlace()) locateUser();
+      if (!captureLocation && !currentPlace()) locateUser();
     }, 'image/jpeg', .95);
   }
   function readAsDataURL(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); }); }

@@ -131,7 +131,15 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <dialog id="liveCameraDialog" class="live-camera-dialog" aria-labelledby="liveCameraTitle">
       <div class="live-camera-head"><div><h2 id="liveCameraTitle">Live camera</h2><p>Camera preview stays on this device.</p></div><button id="closeCameraButton" class="icon-button" type="button" aria-label="Close camera">×</button></div>
-      <video id="liveCameraVideo" autoplay playsinline muted></video>
+      <div class="camera-stage">
+        <video id="liveCameraVideo" autoplay playsinline muted></video>
+        <div id="cameraStampOverlay" class="camera-stamp-overlay" aria-live="polite">
+          <div class="camera-stamp-meta"><span>LIVE GEO TAG</span><time id="liveCameraTimestamp">Getting time…</time></div>
+          <strong id="liveCameraPlace">Waiting for GPS location</strong>
+          <p id="liveCameraAddress">Allow location access to show the live stamp.</p>
+          <div id="liveCameraCoordinates" class="camera-stamp-coordinates">LAT — · LON —</div>
+        </div>
+      </div>
       <div class="live-camera-actions"><button id="switchCameraButton" class="button button-light" type="button">Switch camera</button><button id="takePhotoButton" class="button button-dark" type="button">Take photo</button></div>
     </dialog>
   </body>
